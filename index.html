@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>पंथी गीत संग्रह</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f3f8;font-family:Arial,sans-serif;color:#222}
+header{background:linear-gradient(135deg,#142b55,#7042a5);color:white;text-align:center;padding:25px 12px}
+main{max-width:650px;margin:20px auto;padding:12px}
+input,textarea{width:100%;padding:13px;margin:7px 0;border:1px solid #ccc;border-radius:9px;font-size:16px}
+button{padding:12px;border:0;border-radius:9px;background:#56369b;color:white;font-size:15px;font-weight:bold;cursor:pointer}
+.add{width:100%;background:#16864c}
+.song{background:white;padding:15px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #ddd}
+.lyrics{white-space:pre-wrap;line-height:1.8}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+.delete{background:#c0392b}
+#message{padding:10px;border-radius:8px;margin:8px 0}
+footer{text-align:center;padding:20px;color:#666}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🙏 पंथी गीत संग्रह</h1>
+<p>॥ जय सतनाम साहेब ॥</p>
+</header>
+
+<main>
+<h3>🔍 अपना पसंदीदा गीत खोजें</h3>
+<input id="search" placeholder="गीत का नाम लिखें">
+
+<h3>🎵 सभी पंथी गीत</h3>
+<div id="songs"></div>
+
+<hr>
+
+<h2>➕ नया गीत जोड़ें</h2>
+<form id="songForm">
+<input id="title" placeholder="गीत का नाम" required>
+<input id="artist" placeholder="गायक का नाम">
+<textarea id="lyrics" rows="9" placeholder="पूरा लिरिक्स लिखें..." required></textarea>
+<button class="add" type="submit">+ नया गीत जोड़ें</button>
+</form>
+
+<div id="message"></div>
+</main>
+
+<footer>🙏 जय गुरु घासीदास बाबा 🙏</footer>
+
+<script>
+const form = document.getElementById("songForm");
+const search = document.getElementById("search");
+const songsBox = document.getElementById("songs");
+const message = document.getElementById("message");
+
+let songs = [];
+
+try {
+ songs = JSON.parse(localStorage.getItem("panthiSongs") || "[]");
+ if (!Array.isArray(songs)) songs = [];
+} catch(e) {
+ songs = [];
+}
+
+function saveSongs(){
+ try {
+  localStorage.setItem("panthiSongs", JSON.stringify(songs));
+  return true;
+ } catch(e) {
+  alert("गीत सेव नहीं हो पाया। मोबाइल में स्टोरेज की जगह जाँचें।");
+  return false;
+ }
+}
+
+function showSongs(){
+ songsBox.innerHTML = "";
+ const q = search.value.toLowerCase().trim();
+
+ const filtered = songs.filter(s =>
+  (s.title || "").toLowerCase().includes(q) ||
+  (s.artist || "").toLowerCase().includes(q)
+ );
+
+ if(filtered.length === 0){
+  songsBox.textContent = songs.length ? "कोई गीत नहीं मिला।" : "अभी कोई गीत नहीं जोड़ा गया है।";
+  return;
+ }
+
+ filtered.forEach(s => {
+  const card = document.createElement("div");
+  card.className = "song";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "🎵 " + s.title;
+
+  const artist = document.createElement("p");
+  artist.textContent = "गायक: " + (s.artist || "जानकारी उपलब्ध नहीं");
+
+  const lyrics = document.createElement("p");
+  lyrics.className = "lyrics";
+  lyrics.textContent = s.lyrics;
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+
+  const copy = document.createElement("button");
+  copy.textContent = "लिरिक्स कॉपी";
+  copy.onclick = async () => {
+   try {
+    await navigator.clipboard.writeText(s.lyrics);
+    alert("लिरिक्स कॉपी हो गया!");
+   } catch(e) {
+    alert("कॉपी नहीं हुआ। लिरिक्स को चुनकर कॉपी करें।");
+   }
+  };
+
+  const del = document.createElement("button");
+  del.textContent = "हटाएँ";
+  del.className = "delete";
+  del.onclick = () => {
+   if(confirm("क्या आप यह गीत हटाना चाहते हैं?")){
+    const old = songs;
+    songs = songs.filter(x => x.id !== s.id);
+    if(!saveSongs()){songs = old;return;}
+    showSongs();
+   }
+  };
+
+  actions.append(copy,del);
+  card.append(heading,artist,lyrics,actions);
+  songsBox.append(card);
+ });
+}
+
+form.addEventListener("submit", function(e){
+ e.preventDefault();
+
+ const title = document.getElementById("title").value.trim();
+ const artist = document.getElementById("artist").value.trim();
+ const lyrics = document.getElementById("lyrics").value.trim();
+
+ if(!title || !lyrics){
+  message.textContent = "गीत का नाम और लिरिक्स जरूर लिखें।";
+  return;
+ }
+
+ const newSong = {
+  id: Date.now(),
+  title: title,
+  artist: artist,
+  lyrics: lyrics
+ };
+
+ songs.unshift(newSong);
+
+ if(saveSongs()){
+  form.reset();
+  search.value = "";
+  showSongs();
+  message.textContent = "✅ आपका नया गीत सफलतापूर्वक जुड़ गया!";
+  message.style.background = "#d8f5df";
+ } else {
+  songs.shift();
+ }
+});
+
+search.addEventListener("input", showSongs);
+
+showSongs();
+</script>
+</body>
+</html>
